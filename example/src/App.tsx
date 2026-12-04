@@ -1,90 +1,27 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import {
-  ChatMessageList,
+  AgentPickerModal,
+  ChatAttachment,
   ChatInput,
   ChatMessage,
+  ChatMessageList,
+  PromptSuggestions,
+  ReasoningEffort,
 } from "llm-chat-kit";
+import { AGENTS, INITIAL_MESSAGES, SUGGESTIONS, demoSteps } from "./demoData";
 
-const INITIAL_MESSAGES: ChatMessage[] = [
-  {
-    id: "1",
-    role: "assistant",
-    content: `# Bienvenue sur le test de llm-chat-kit ! 🚀
-
-Voici une démonstration complète des capacités du composant avec **LaTeX**, **Code Blocks**, **Tables** et **Streaming**.
-
-### 1. Formules mathématiques LaTeX complexes (SGD & Adam)
-
-a) **SGD (stochastique)** :
-\\[ \\theta_{t+1}= \\theta_t - \\eta ,\\nabla_{\\theta}\\mathcal{L}_\\text{mini‑batch} \\]
-
-b) **Adam (adaptatif)** :
-\\[ \\begin{aligned} 
-m_t &= \\beta_1 m_{t-1} + (1-\\beta_1) g_t \\\\ 
-v_t &= \\beta_2 v_{t-1} + (1-\\beta_2) g_t^2 \\\\ 
-\\hat{m}_t &= \\frac{m_t}{1-\\beta_1^t} \\\\ 
-\\hat{v}_t &= \\frac{v_t}{1-\\beta_2^t} \\\\ 
-\\theta_{t+1} &= \\theta_t - \\eta ,\\frac{\\hat{m}_t}{\\sqrt{\\hat{v}_t}+\\epsilon} 
-\\end{aligned} \\]
-
-avec le gradient \\(g_t = \\nabla_{\\theta}\\mathcal{L}\\).
-
----
-
-### 2. Code TypeScript avec Coloration & Copie
-
-\`\`\`typescript
-import { ChatMessageList, ChatInput } from "llm-chat-kit";
-import "llm-chat-kit/styles.css";
-
-export function AssistantView() {
-  return (
-    <div className="chat-container">
-      <ChatMessageList messages={messages} />
-      <ChatInput onSendMessage={handleSend} />
-    </div>
-  );
-}
-\`\`\`
-
----
-
-### 3. Tableau GitHub Flavored Markdown
-
-| Algorithme | Type | Vitesse de convergence | Paramètres clés |
-| :--- | :--- | :--- | :--- |
-| **SGD** | Gradient First-Order | Modérée | $\\eta$ (Learning rate) |
-| **Adam** | Moment adaptatif | Très rapide | $\\beta_1, \\beta_2, \\epsilon$ |
-| **RMSProp** | Moyenne glissante | Rapide | $\\alpha, \\epsilon$ |
-`,
-  },
-];
-
-export default function App() {
-  const [messages, setMessages] = useState<ChatMessage[]>(INITIAL_MESSAGES);
-  const [isStreaming, setIsStreaming] = useState(false);
-
-  const handleSendMessage = (content: string) => {
-    const userMessage: ChatMessage = {
-      id: String(Date.now()),
-      role: "user",
-      content,
-    };
-
-    setMessages((prev) => [...prev, userMessage]);
-    setIsStreaming(true);
-
-    const botMessageId = String(Date.now() + 1);
-    const initialBotMessage: ChatMessage = {
-      id: botMessageId,
-      role: "assistant",
-      content: "",
-    };
-
-    setMessages((prev) => [...prev, initialBotMessage]);
-
-    // Simulate real-time streaming LLM response
-    const fullText = `Merci pour votre message : "${content}" !
+/**
+ * Builds the simulated streamed answer of the demo.
+ *
+ * Args:
+ *     content (string): User message.
+ *     effort (ReasoningEffort): Selected reasoning effort.
+ *
+ * Returns:
+ *     string: Markdown answer.
+ */
+function demoAnswer(content: string, effort: ReasoningEffort): string {
+  return `Merci pour votre message : "${content}" ! (effort de raisonnement : **${effort}**)
 
 Voici un calcul généré en streaming :
 $$f(x) = \\sum_{k=0}^{\\infty} \\frac{f^{(k)}(a)}{k!} (x - a)^k$$
@@ -97,27 +34,60 @@ def evaluate_math(expression: str) -> float:
 \`\`\`
 
 Tout fonctionne à merveille dans ce nouveau projet externe !`;
+}
 
-    let currentIndex = 0;
-    const interval = setInterval(() => {
-      currentIndex += 6;
-      if (currentIndex >= fullText.length) {
-        clearInterval(interval);
-        setMessages((prev) =>
-          prev.map((msg) =>
-            msg.id === botMessageId ? { ...msg, content: fullText } : msg
-          )
-        );
-        setIsStreaming(false);
-      } else {
-        const partial = fullText.slice(0, currentIndex);
-        setMessages((prev) =>
-          prev.map((msg) =>
-            msg.id === botMessageId ? { ...msg, content: partial } : msg
-          )
-        );
+export default function App() {
+  const [messages, setMessages] = useState<ChatMessage[]>(INITIAL_MESSAGES);
+  const [isStreaming, setIsStreaming] = useState(false);
+  const [agentId, setAgentId] = useState(AGENTS[0].id);
+  const [isPickerOpen, setIsPickerOpen] = useState(false);
+  const [effort, setEffort] = useState<ReasoningEffort>("medium");
+  const [pending, setPending] = useState<ChatAttachment[]>([]);
+  const timers = useRef<number[]>([]);
+  const activeAgent = AGENTS.find((agent) => agent.id === agentId);
+
+  const updateMessage = (id: string, patch: Partial<ChatMessage>) =>
+    setMessages((prev) => prev.map((msg) => (msg.id === id ? { ...msg, ...patch } : msg)));
+
+  const stop = () => {
+    timers.current.forEach((timer) => window.clearTimeout(timer));
+    timers.current = [];
+    setIsStreaming(false);
+  };
+
+  // [Demo] Files stay in the browser: object URLs serve as image previews, nothing is uploaded
+  const attachFiles = (files: File[]) =>
+    setPending((prev) => [
+      ...prev,
+      ...files.map((file) => ({
+        id: `${file.name}-${file.lastModified}-${Math.random()}`,
+        filename: file.name,
+        mimeType: file.type || "application/octet-stream",
+        sizeBytes: file.size,
+        previewUrl: file.type.startsWith("image/") ? URL.createObjectURL(file) : undefined,
+      })),
+    ]);
+
+  const handleSendMessage = (content: string) => {
+    const userMessage: ChatMessage = { id: String(Date.now()), role: "user", content, attachments: pending };
+    const botId = String(Date.now() + 1);
+    setMessages((prev) => [...prev, userMessage, { id: botId, role: "assistant", content: "", steps: demoSteps(content, "thinking") }]);
+    setPending([]);
+    setIsStreaming(true);
+
+    // [Demo] Simulated run: reasoning, then a tool call, then the streamed answer
+    const later = (ms: number, fn: () => void) => timers.current.push(window.setTimeout(fn, ms));
+    later(1200, () => updateMessage(botId, { steps: demoSteps(content, "tool") }));
+    later(2200, () => {
+      updateMessage(botId, { steps: demoSteps(content, "done") });
+      const fullText = demoAnswer(content, effort);
+      for (let index = 6; index <= fullText.length + 6; index += 6) {
+        later((index / 6) * 30, () => {
+          updateMessage(botId, { content: fullText.slice(0, index) });
+          if (index >= fullText.length) setIsStreaming(false);
+        });
       }
-    }, 30);
+    });
   };
 
   return (
@@ -125,33 +95,68 @@ Tout fonctionne à merveille dans ce nouveau projet externe !`;
       {/* Top Navbar */}
       <header className="h-14 border-b border-zinc-200 px-6 flex items-center justify-between shrink-0 bg-white">
         <div className="flex items-center gap-2.5">
-          <span className="font-semibold text-sm tracking-tight text-zinc-900">
-            llm-chat-kit
-          </span>
+          <span className="font-semibold text-sm tracking-tight text-zinc-900">llm-chat-kit</span>
           <span className="text-[11px] font-medium bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">
             Live Demo
           </span>
         </div>
-        <a
-          href="https://github.com/carellihoula/llm-chat-kit"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-xs text-zinc-500 hover:text-zinc-900 transition-colors font-medium"
-        >
-          GitHub ↗
-        </a>
+        <div className="flex items-center gap-4">
+          <button
+            type="button"
+            onClick={() => setMessages([])}
+            className="text-xs text-zinc-500 hover:text-zinc-900 transition-colors font-medium cursor-pointer"
+          >
+            New chat
+          </button>
+          <a
+            href="https://github.com/carellihoula/llm-chat-kit"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-xs text-zinc-500 hover:text-zinc-900 transition-colors font-medium"
+          >
+            GitHub ↗
+          </a>
+        </div>
       </header>
 
       {/* Main Conversation Container */}
       <main className="flex-1 flex flex-col min-h-0 overflow-hidden">
-        <ChatMessageList messages={messages} isStreaming={isStreaming} />
+        <ChatMessageList
+          messages={messages}
+          isStreaming={isStreaming}
+          onRetry={(index) => console.log("Retry message at index:", index)}
+          onFeedback={(index, feedback) => console.log("Feedback", index, feedback)}
+          emptyState={
+            <PromptSuggestions
+              suggestions={SUGGESTIONS}
+              onSelectPrompt={handleSendMessage}
+              description="Essayez les pièces jointes, le sélecteur d'agent et l'effort de raisonnement."
+            />
+          }
+        />
         <ChatInput
           onSendMessage={handleSendMessage}
           isLoading={isStreaming}
-          onStopStreaming={() => setIsStreaming(false)}
+          onStopStreaming={stop}
           placeholder="Posez une question ou demandez une formule LaTeX..."
+          pendingAttachments={pending}
+          onAttachFiles={attachFiles}
+          onRemoveAttachment={(id) => setPending((prev) => prev.filter((file) => file.id !== id))}
+          onOpenAgentPicker={() => setIsPickerOpen(true)}
+          activeAgentName={activeAgent?.name}
+          reasoningEffort={effort}
+          onReasoningEffortChange={setEffort}
+          disclaimer="Les réponses de cette démo sont simulées."
         />
       </main>
+
+      <AgentPickerModal
+        isOpen={isPickerOpen}
+        onClose={() => setIsPickerOpen(false)}
+        agents={AGENTS}
+        activeAgentId={agentId}
+        onSelectAgent={(agent) => setAgentId(agent.id)}
+      />
     </div>
   );
 }
