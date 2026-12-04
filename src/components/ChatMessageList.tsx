@@ -13,6 +13,9 @@ import { ChatMessageItem } from "./ChatMessageItem";
  *     onRetry ((index: number) => void, optional): Callback when user requests retrying a message.
  *     onFeedback ((index: number, feedback: MessageFeedback) => void, optional): Callback when
  *         the user rates an assistant answer; shows the rating buttons.
+ *     showReasoning (boolean, optional): Shows reasoning steps. Defaults to true.
+ *     showTools (boolean, optional): Shows tool call steps. Defaults to true.
+ *     traceDefaultOpen (boolean, optional): Starts traces expanded. Defaults to false.
  *     className (string, optional): Supplementary styling classes.
  *     emptyState (React.ReactNode, optional): Custom empty state view when no messages exist.
  *     userAvatar (React.ReactNode, optional): Avatar element for user messages.
@@ -26,6 +29,9 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
   isStreaming = false,
   onRetry,
   onFeedback,
+  showReasoning = true,
+  showTools = true,
+  traceDefaultOpen = false,
   className,
   emptyState,
   userAvatar,
@@ -91,6 +97,9 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
                 ? (feedback) => onFeedback(index, feedback)
                 : undefined
             }
+            showReasoning={showReasoning}
+            showTools={showTools}
+            traceDefaultOpen={traceDefaultOpen}
             userAvatar={userAvatar}
             assistantAvatar={assistantAvatar}
           />
