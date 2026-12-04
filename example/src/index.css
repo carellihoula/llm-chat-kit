@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* [Tailwind v4] Library classes live in node_modules, which Tailwind does not scan by default */
+@source "../node_modules/llm-chat-kit/dist";
 @import "llm-chat-kit/styles.css";
 
 html, body, #root {

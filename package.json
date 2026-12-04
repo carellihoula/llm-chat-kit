@@ -1,7 +1,15 @@
 {
   "name": "llm-chat-kit",
-  "version": "0.1.0",
-  "description": "Production-ready React chat UI kit with LaTeX (KaTeX), streaming stabilization, code syntax highlighting, and auto-expanding input.",
+  "version": "0.2.0",
+  "description": "Production-ready React chat UI kit for AI agents: LaTeX (KaTeX), streaming stabilization, code highlighting, reasoning and tool call traces, agent selector, and attachments.",
+  "homepage": "https://github.com/carellihoula/llm-chat-kit#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/carellihoula/llm-chat-kit.git"
+  },
+  "bugs": {
+    "url": "https://github.com/carellihoula/llm-chat-kit/issues"
+  },
   "type": "module",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
@@ -20,6 +28,7 @@
   ],
   "scripts": {
     "build": "tsup",
+    "prepare": "npm run build",
     "dev": "tsup --watch",
     "typecheck": "tsc --noEmit",
     "example": "npm run dev --prefix example",
@@ -34,7 +43,15 @@
     "latex",
     "katex",
     "highlightjs",
-    "streaming"
+    "streaming",
+    "agent",
+    "ai-agent",
+    "chatbot",
+    "chat-ui",
+    "tool-calling",
+    "nextjs",
+    "tailwindcss",
+    "components"
   ],
   "license": "MIT",
   "peerDependencies": {

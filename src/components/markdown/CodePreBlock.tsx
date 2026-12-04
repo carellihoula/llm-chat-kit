@@ -1,7 +1,8 @@
-import React, { useState, useRef, useMemo, useEffect } from "react";
+import React, { useState, useRef, useMemo } from "react";
 import { Check, Copy, Loader2, Sun, Moon } from "lucide-react";
 import { cn } from "../../utils";
 import { CodePreBlockProps } from "./types";
+import { useCodeBlockTheme } from "./useCodeBlockTheme";
 
 /**
  * Pre block container with language header, real-time streaming indicator,
@@ -16,40 +17,11 @@ import { CodePreBlockProps } from "./types";
  */
 export const CodePreBlock: React.FC<CodePreBlockProps> = ({ children, node }) => {
   const [copied, setCopied] = useState(false);
-  const [theme, setTheme] = useState<"dark" | "light">("dark");
+  // [No Flash] Shared store read during render: a new block paints in the saved theme at once
+  const [theme, setTheme] = useCodeBlockTheme();
   const preRef = useRef<HTMLPreElement>(null);
 
-  // [Theme Sync] Read initial code theme from localStorage and sync across code blocks
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const saved = localStorage.getItem("code_block_theme");
-      if (saved === "light" || saved === "dark") {
-        setTheme(saved);
-      }
-    }
-  }, []);
-
-  useEffect(() => {
-    const handleThemeChange = (e: Event) => {
-      const customEvent = e as CustomEvent<"dark" | "light">;
-      if (customEvent.detail && customEvent.detail !== theme) {
-        setTheme(customEvent.detail);
-      }
-    };
-    window.addEventListener("code-theme-change", handleThemeChange);
-    return () => window.removeEventListener("code-theme-change", handleThemeChange);
-  }, [theme]);
-
-  const toggleTheme = () => {
-    const nextTheme = theme === "dark" ? "light" : "dark";
-    setTheme(nextTheme);
-    if (typeof window !== "undefined") {
-      localStorage.setItem("code_block_theme", nextTheme);
-      window.dispatchEvent(
-        new CustomEvent("code-theme-change", { detail: nextTheme })
-      );
-    }
-  };
+  const toggleTheme = () => setTheme(theme === "dark" ? "light" : "dark");
 
   // [Language Detection] Extract language tag and verify streaming status
   const { isStreaming, detectedLang } = useMemo(() => {

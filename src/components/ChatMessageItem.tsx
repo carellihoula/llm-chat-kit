@@ -1,18 +1,23 @@
 import React, { useState, memo } from "react";
-import { Check, Copy, RotateCcw } from "lucide-react";
+import { Check, Copy } from "lucide-react";
 import { cn, cleanSerializedContentBlocks } from "../utils";
-import { ChatMessageItemProps } from "../types";
+import { ChatMessageItemProps, MessageFeedback } from "../types";
 import { MarkdownRenderer } from "./markdown/MarkdownRenderer";
+import { AgentTrace } from "./agent-trace/AgentTrace";
+import { AttachmentBadges } from "./attachments/AttachmentBadges";
+import { MessageActions } from "./message/MessageActions";
 
 /**
  * Renders individual chat message items with role-specific styling (user bubble vs assistant canvas),
- * action buttons, copy feedback, and streaming animation.
+ * attachments, the agent's reasoning and tool calls, action buttons, copy feedback, and
+ * streaming animation.
  *
  * Args:
  *     message (ChatMessage): Message object containing role and content.
  *     isStreaming (boolean, optional): Whether this message is currently being generated.
  *     onRetry (() => void, optional): Optional callback to regenerate assistant response.
  *     onCopy ((content: string) => void, optional): Optional callback fired when copied.
+ *     onFeedback ((feedback: MessageFeedback) => void, optional): Shows rating buttons.
  *     className (string, optional): Supplementary wrapper CSS classes.
  *     userAvatar (React.ReactNode, optional): Custom avatar component for user.
  *     assistantAvatar (React.ReactNode, optional): Custom avatar component for assistant.
@@ -25,12 +30,19 @@ const BaseChatMessageItem: React.FC<ChatMessageItemProps> = ({
   isStreaming = false,
   onRetry,
   onCopy,
+  onFeedback,
   className,
   userAvatar,
   assistantAvatar,
 }) => {
   const isUser = message.role === "user";
   const [copied, setCopied] = useState(false);
+  const [feedback, setFeedback] = useState<MessageFeedback>(null);
+
+  const handleFeedback = (value: MessageFeedback) => {
+    setFeedback(value);
+    onFeedback?.(value);
+  };
 
   const handleCopyMessage = async () => {
     try {
@@ -60,6 +72,9 @@ const BaseChatMessageItem: React.FC<ChatMessageItemProps> = ({
           /* User Message: Right-Aligned Bubble */
           <div className="flex items-start justify-end gap-3 self-end max-w-[85%] sm:max-w-[75%]">
             <div className="flex flex-col items-end space-y-1">
+              {message.attachments && message.attachments.length > 0 && (
+                <AttachmentBadges attachments={message.attachments} compact className="justify-end" />
+              )}
               <div className="bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 rounded-2xl rounded-tr-xs px-4 py-2.5 text-sm leading-relaxed font-normal border border-zinc-200/80 dark:border-zinc-700/80 break-words whitespace-pre-wrap">
                 {message.content}
               </div>
@@ -90,6 +105,7 @@ const BaseChatMessageItem: React.FC<ChatMessageItemProps> = ({
           <div className="flex items-start gap-3 w-full">
             {assistantAvatar && <div className="shrink-0 pt-1">{assistantAvatar}</div>}
             <div className="w-full space-y-1.5 min-w-0">
+              <AgentTrace steps={message.steps} isStreaming={isStreaming} />
               <div className="min-w-0">
                 <MarkdownRenderer content={message.content} isStreaming={isStreaming} />
                 {isStreaming && (
@@ -98,31 +114,13 @@ const BaseChatMessageItem: React.FC<ChatMessageItemProps> = ({
               </div>
 
               {!isStreaming && message.content && (
-                <div className="flex items-center gap-1 pt-1 text-zinc-400">
-                  <button
-                    type="button"
-                    onClick={handleCopyMessage}
-                    title={copied ? "Copied" : "Copy response"}
-                    className="p-1.5 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-md transition-colors cursor-pointer"
-                  >
-                    {copied ? (
-                      <Check className="w-3.5 h-3.5 text-zinc-700 dark:text-zinc-200" />
-                    ) : (
-                      <Copy className="w-3.5 h-3.5" />
-                    )}
-                  </button>
-
-                  {onRetry && (
-                    <button
-                      type="button"
-                      onClick={onRetry}
-                      title="Regenerate response"
-                      className="p-1.5 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-md transition-colors cursor-pointer"
-                    >
-                      <RotateCcw className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </div>
+                <MessageActions
+                  copied={copied}
+                  onCopy={handleCopyMessage}
+                  onRetry={onRetry}
+                  feedback={feedback}
+                  onFeedback={onFeedback ? handleFeedback : undefined}
+                />
               )}
             </div>
           </div>

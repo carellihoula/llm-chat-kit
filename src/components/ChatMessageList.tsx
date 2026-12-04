@@ -11,6 +11,8 @@ import { ChatMessageItem } from "./ChatMessageItem";
  *     messages (ChatMessage[]): List of messages to display.
  *     isStreaming (boolean, optional): Whether generation is in flight. Defaults to false.
  *     onRetry ((index: number) => void, optional): Callback when user requests retrying a message.
+ *     onFeedback ((index: number, feedback: MessageFeedback) => void, optional): Callback when
+ *         the user rates an assistant answer; shows the rating buttons.
  *     className (string, optional): Supplementary styling classes.
  *     emptyState (React.ReactNode, optional): Custom empty state view when no messages exist.
  *     userAvatar (React.ReactNode, optional): Avatar element for user messages.
@@ -23,6 +25,7 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
   messages,
   isStreaming = false,
   onRetry,
+  onFeedback,
   className,
   emptyState,
   userAvatar,
@@ -81,6 +84,11 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
             onRetry={
               onRetry && message.role === "assistant"
                 ? () => onRetry(index)
+                : undefined
+            }
+            onFeedback={
+              onFeedback && message.role === "assistant"
+                ? (feedback) => onFeedback(index, feedback)
                 : undefined
             }
             userAvatar={userAvatar}
