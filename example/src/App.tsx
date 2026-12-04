@@ -43,6 +43,8 @@ export default function App() {
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const [effort, setEffort] = useState<ReasoningEffort>("medium");
   const [pending, setPending] = useState<ChatAttachment[]>([]);
+  const [showReasoning, setShowReasoning] = useState(true);
+  const [showTools, setShowTools] = useState(true);
   const timers = useRef<number[]>([]);
   const activeAgent = AGENTS.find((agent) => agent.id === agentId);
 
@@ -101,6 +103,15 @@ export default function App() {
           </span>
         </div>
         <div className="flex items-center gap-4">
+          {/* [Demo] Trace visibility switches */}
+          <label className="flex items-center gap-1.5 text-xs text-zinc-600 cursor-pointer">
+            <input type="checkbox" checked={showReasoning} onChange={(e) => setShowReasoning(e.target.checked)} />
+            Reasoning
+          </label>
+          <label className="flex items-center gap-1.5 text-xs text-zinc-600 cursor-pointer">
+            <input type="checkbox" checked={showTools} onChange={(e) => setShowTools(e.target.checked)} />
+            Tools
+          </label>
           <button
             type="button"
             onClick={() => setMessages([])}
@@ -124,6 +135,9 @@ export default function App() {
         <ChatMessageList
           messages={messages}
           isStreaming={isStreaming}
+          showReasoning={showReasoning}
+          showTools={showTools}
+          traceDefaultOpen
           onRetry={(index) => console.log("Retry message at index:", index)}
           onFeedback={(index, feedback) => console.log("Feedback", index, feedback)}
           emptyState={

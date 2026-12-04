@@ -1,6 +1,6 @@
 {
   "name": "llm-chat-kit",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Production-ready React chat UI kit for AI agents: LaTeX (KaTeX), streaming stabilization, code highlighting, reasoning and tool call traces, agent selector, and attachments.",
   "homepage": "https://github.com/carellihoula/llm-chat-kit#readme",
   "repository": {

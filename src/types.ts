@@ -127,6 +127,12 @@ export interface ChatMessageItemProps {
   onCopy?: (content: string) => void;
   /** Shows thumbs up / down buttons under assistant answers when set. */
   onFeedback?: (feedback: MessageFeedback) => void;
+  /** Shows reasoning ("think") steps above assistant answers. Defaults to true. */
+  showReasoning?: boolean;
+  /** Shows tool call steps above assistant answers. Defaults to true. */
+  showTools?: boolean;
+  /** Starts the reasoning and tools trace expanded. Defaults to false. */
+  traceDefaultOpen?: boolean;
   className?: string;
   userAvatar?: React.ReactNode;
   assistantAvatar?: React.ReactNode;
@@ -140,6 +146,12 @@ export interface ChatMessageListProps {
   isStreaming?: boolean;
   onRetry?: (index: number) => void;
   onFeedback?: (index: number, feedback: MessageFeedback) => void;
+  /** Shows reasoning ("think") steps above assistant answers. Defaults to true. */
+  showReasoning?: boolean;
+  /** Shows tool call steps above assistant answers. Defaults to true. */
+  showTools?: boolean;
+  /** Starts the reasoning and tools trace expanded. Defaults to false. */
+  traceDefaultOpen?: boolean;
   className?: string;
   emptyState?: React.ReactNode;
   userAvatar?: React.ReactNode;

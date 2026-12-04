@@ -63,7 +63,7 @@ composable React components.
 - **GitHub Flavored Markdown**: tables (with a copy button), task lists, strikethrough, autolinks.
 
 **Agent features** (all optional)
-- **Reasoning and tool calls**: `<AgentTrace />` shows "Thinking..." blocks and tool calls (server, arguments, output, status, duration) live while the agent runs.
+- **Reasoning and tool calls**: `<AgentTrace />` shows "Thinking..." blocks and tool calls (server, arguments, output, status, duration) live while the agent runs; show or hide each kind with `showReasoning` / `showTools`.
 - **Agent selector**: an "Agent: ..." button in the input bar and a searchable `<AgentPickerModal />`.
 - **Reasoning effort**: a Low / Medium / High selector in the input bar.
 - **Attachments**: attach button, paste and drag and drop, file chips with image previews.
@@ -384,6 +384,32 @@ A tool named `server__function` is shown as a `server` badge followed by `functi
 shows its full input and output as formatted JSON. Once the run is over, the trace collapses
 behind a small toggle above the answer.
 
+### Showing or hiding reasoning and tools
+
+Choose what users see without touching your data: steps you hide are simply not rendered, and
+when nothing is left to show, the trace toggle disappears too.
+
+```tsx
+<ChatMessageList
+  messages={messages}
+  showReasoning={user.isAdmin}   // "Thinking..." blocks only for admins or debug mode
+  showTools                      // tool calls stay visible for transparency
+  traceDefaultOpen={false}       // trace collapsed behind its toggle (default)
+/>
+```
+
+| Goal | Props |
+| :--- | :--- |
+| Everything (default) | nothing to set |
+| Tools only, no raw reasoning | `showReasoning={false}` |
+| Reasoning only | `showTools={false}` |
+| Plain chat, no trace at all | `showReasoning={false} showTools={false}` |
+| Trace open on every answer | `traceDefaultOpen` |
+
+The same props exist on `ChatMessageItem`; on `AgentTrace` they are `showReasoning`,
+`showTools` and `defaultOpen`. While a visible step is running, the trace stays open so users
+can follow the agent live. Steps without a `type` count as tools.
+
 ### Agent selector
 
 ```tsx
@@ -553,6 +579,9 @@ type MessageFeedback = "liked" | "disliked" | null;
 | `isStreaming` | `boolean` | `false` | The last message is being generated. |
 | `onRetry` | `(index: number) => void` | — | Shows a regenerate button under assistant answers. |
 | `onFeedback` | `(index: number, feedback: MessageFeedback) => void` | — | Shows thumbs up / down under assistant answers. |
+| `showReasoning` | `boolean` | `true` | Shows reasoning ("think") steps above answers. |
+| `showTools` | `boolean` | `true` | Shows tool call steps above answers. |
+| `traceDefaultOpen` | `boolean` | `false` | Starts each trace expanded. |
 | `emptyState` | `ReactNode` | — | Rendered when there are no messages. |
 | `userAvatar` | `ReactNode` | — | Avatar next to user messages. |
 | `assistantAvatar` | `ReactNode` | — | Avatar next to assistant messages. |
@@ -569,6 +598,7 @@ One message, for custom lists. Same options as the list, per message.
 | `onRetry` | `() => void` | — | Regenerate button. |
 | `onCopy` | `(content: string) => void` | — | Called after the message is copied. |
 | `onFeedback` | `(feedback: MessageFeedback) => void` | — | Thumbs up / down. |
+| `showReasoning`, `showTools`, `traceDefaultOpen` | `boolean` | `true`, `true`, `false` | As on the list. |
 | `userAvatar`, `assistantAvatar`, `className` | | — | As above. |
 
 ### `<ChatInput />`
@@ -600,9 +630,11 @@ Used by `ChatMessageItem` for `message.steps`; available on its own.
 
 | Prop | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
-| `steps` | `AgentStep[]` | — | Steps to show; nothing renders without steps. |
+| `steps` | `AgentStep[]` | — | Steps to show; nothing renders when no visible step remains. |
 | `isStreaming` | `boolean` | `false` | Keeps running steps open and animated. |
 | `defaultOpen` | `boolean` | `false` | Starts expanded. |
+| `showReasoning` | `boolean` | `true` | Shows reasoning steps. |
+| `showTools` | `boolean` | `true` | Shows tool call steps (and steps without a `type`). |
 | `className` | `string` | — | Extra classes. |
 
 ### `<AgentPickerModal />`

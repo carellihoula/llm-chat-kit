@@ -9,6 +9,10 @@ interface AgentTraceProps {
   isStreaming?: boolean;
   /** Starts expanded instead of collapsed behind the toggle. Defaults to false. */
   defaultOpen?: boolean;
+  /** Shows reasoning ("think") steps. Defaults to true. */
+  showReasoning?: boolean;
+  /** Shows tool call steps. Defaults to true. */
+  showTools?: boolean;
   className?: string;
 }
 
@@ -23,23 +27,31 @@ interface AgentTraceProps {
  *     steps (AgentStep[], optional): Steps of the agent run.
  *     isStreaming (boolean, optional): Whether the answer is still streaming.
  *     defaultOpen (boolean, optional): Starts expanded. Defaults to false.
+ *     showReasoning (boolean, optional): Shows reasoning steps. Defaults to true.
+ *     showTools (boolean, optional): Shows tool call steps. Defaults to true.
  *     className (string, optional): Supplementary wrapper CSS classes.
  *
  * Returns:
- *     React.ReactElement | null: The timeline, or nothing without steps.
+ *     React.ReactElement | null: The timeline, or nothing when no visible step remains.
  */
 export const AgentTrace: React.FC<AgentTraceProps> = ({
   steps,
   isStreaming = false,
   defaultOpen = false,
+  showReasoning = true,
+  showTools = true,
   className,
 }) => {
   const [traceOpen, setTraceOpen] = useState(defaultOpen);
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
 
-  if (!steps || steps.length === 0) return null;
+  // [Visibility] Hidden kinds are dropped before rendering, so the toggle disappears with them
+  const visibleSteps = (steps ?? []).filter((step) =>
+    step.type === "think" ? showReasoning : showTools
+  );
+  if (visibleSteps.length === 0) return null;
 
-  const hasRunning = steps.some((step) => step.status === "running");
+  const hasRunning = visibleSteps.some((step) => step.status === "running");
   const isExpanded = traceOpen || (isStreaming && hasRunning);
   const label = isExpanded ? "Hide reasoning and tools" : "Show reasoning and tools";
 
@@ -67,14 +79,14 @@ export const AgentTrace: React.FC<AgentTraceProps> = ({
 
       {isExpanded && (
         <div>
-          {steps.map((step, idx) => {
+          {visibleSteps.map((step, idx) => {
             const key = step.id ?? `${step.name}-${idx}`;
             const Step = step.type === "think" ? ThinkStep : ToolStep;
             return (
               <Step
                 key={key}
                 step={step}
-                isLast={idx === steps.length - 1}
+                isLast={idx === visibleSteps.length - 1}
                 isOpen={expandedIds.has(key)}
                 isStreaming={isStreaming}
                 onToggle={() => toggleStep(key)}

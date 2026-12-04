@@ -18,6 +18,9 @@ import { MessageActions } from "./message/MessageActions";
  *     onRetry (() => void, optional): Optional callback to regenerate assistant response.
  *     onCopy ((content: string) => void, optional): Optional callback fired when copied.
  *     onFeedback ((feedback: MessageFeedback) => void, optional): Shows rating buttons.
+ *     showReasoning (boolean, optional): Shows reasoning steps. Defaults to true.
+ *     showTools (boolean, optional): Shows tool call steps. Defaults to true.
+ *     traceDefaultOpen (boolean, optional): Starts the trace expanded. Defaults to false.
  *     className (string, optional): Supplementary wrapper CSS classes.
  *     userAvatar (React.ReactNode, optional): Custom avatar component for user.
  *     assistantAvatar (React.ReactNode, optional): Custom avatar component for assistant.
@@ -31,6 +34,9 @@ const BaseChatMessageItem: React.FC<ChatMessageItemProps> = ({
   onRetry,
   onCopy,
   onFeedback,
+  showReasoning = true,
+  showTools = true,
+  traceDefaultOpen = false,
   className,
   userAvatar,
   assistantAvatar,
@@ -105,7 +111,13 @@ const BaseChatMessageItem: React.FC<ChatMessageItemProps> = ({
           <div className="flex items-start gap-3 w-full">
             {assistantAvatar && <div className="shrink-0 pt-1">{assistantAvatar}</div>}
             <div className="w-full space-y-1.5 min-w-0">
-              <AgentTrace steps={message.steps} isStreaming={isStreaming} />
+              <AgentTrace
+                steps={message.steps}
+                isStreaming={isStreaming}
+                showReasoning={showReasoning}
+                showTools={showTools}
+                defaultOpen={traceDefaultOpen}
+              />
               <div className="min-w-0">
                 <MarkdownRenderer content={message.content} isStreaming={isStreaming} />
                 {isStreaming && (
